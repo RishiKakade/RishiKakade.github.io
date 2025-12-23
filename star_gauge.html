@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Star Gauge Poem Translator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'EB Garamond', serif;
+            background-color: #0082d8;
+            color: white;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            font-size: 4vw;
+            font-weight: normal;
+            margin-top: 40px;
+            margin-bottom: 60px;
+        }
+
+        /* Match link styles from cook.html */
+        a {
+            text-decoration-color: grey;
+            color: #ffffff;
+        }
+
+        a:hover {
+            color: #9027d7;
+        }
+
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 50px;
+            align-items: center;
+        }
+
+        /* Components stripped of "card" styling */
+        .poem-section,
+        .translation-section {
+            width: 100%;
+            background: none;
+            padding: 0;
+            border: none;
+        }
+
+        .poem-grid {
+            display: grid;
+            grid-template-columns: repeat(29, 1fr);
+            gap: 2px;
+            user-select: none;
+            margin: 0 auto;
+            border: 1px solid #ccc;
+            /* Outer border like gallery */
+            padding: 2px;
+            background-color: white;
+            /* Background for the grid itself */
+        }
+
+        .char {
+            width: 100%;
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(0.6em, 1.3vw, 1.1em);
+            cursor: pointer;
+            background-color: white;
+            color: black;
+            box-sizing: border-box;
+        }
+
+        .char:hover {
+            background-color: #f0f0f0;
+        }
+
+        .char.selected {
+            background-color: #e0e0e0;
+            outline: 2px solid #9027d7;
+            /* Purple selection */
+            z-index: 1;
+        }
+
+        /* Text colors override */
+        .char.color-black {
+            color: #000000;
+        }
+
+        .char.color-blue {
+            color: #1976d2;
+        }
+
+        .char.color-red {
+            color: #d32f2f;
+        }
+
+        .char.color-yellow {
+            color: #f9a825;
+        }
+
+        .char.color-teal {
+            color: #00897b;
+        }
+
+        .char.color-maroon {
+            color: #880e4f;
+        }
+
+        .char.color-purple {
+            color: #7b1fa2;
+        }
+
+        .translation-section h2 {
+            display: none;
+            /* Hide H2s to match minimalist cook style */
+        }
+
+        .language-selector {
+            margin-bottom: 30px;
+        }
+
+        select {
+            padding: 10px 20px;
+            font-family: 'EB Garamond', serif;
+            font-size: 1.2rem;
+            background-color: transparent;
+            color: white;
+            border: 1px solid white;
+            cursor: pointer;
+            text-align: center;
+            appearance: none;
+            /* simple look */
+            -webkit-appearance: none;
+        }
+
+        select:hover {
+            border-color: #9027d7;
+            color: #9027d7;
+        }
+
+        select option {
+            background-color: #0082d8;
+            color: white;
+        }
+
+        .selected-text,
+        .translation-output {
+            background: rgba(0, 0, 0, 0.1);
+            /* Very subtle darken */
+            border-top: 1px solid rgba(255, 255, 255, 0.3);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 20px;
+            font-size: 1.3vw;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            width: 80%;
+            margin-left: auto;
+            margin-right: auto;
+            text-align: center;
+            /* Center text like cook instructions */
+            min-height: 2em;
+        }
+
+        .selected-text {
+            font-style: italic;
+        }
+
+        .loading {
+            font-style: italic;
+            opacity: 0.8;
+        }
+
+        /* Scrollbar styling to match blue theme */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0082d8;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.8);
+        }
+
+        @media (max-width: 1000px) {
+            h1 {
+                font-size: 6vw;
+            }
+
+            .selected-text,
+            .translation-output {
+                font-size: 3vw;
+                width: 95%;
+            }
+
+            .poem-grid {
+                grid-template-columns: repeat(29, 1fr);
+                gap: 1px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .poem-grid {
+                gap: 0;
+            }
+
+            .char {
+                font-size: 6px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>Star Gauge</h1>
+
+        <div class="main-content">
+            <div class="poem-section">
+                <div class="poem-grid" id="poemGrid"></div>
+            </div>
+
+            <div class="translation-section">
+
+                <div class="language-selector">
+                    <select id="languageSelect">
+                        <option value="Spanish">Spanish</option>
+                        <option value="English">English</option>
+                        <option value="Hindi">Hindi</option>
+                        <option value="Portuguese">Portuguese</option>
+                        <option value="Bengali">Bengali</option>
+                        <option value="Russian">Russian</option>
+                        <option value="Japanese">Japanese</option>
+                        <option value="Vietnamese">Vietnamese</option>
+                        <option value="Turkish">Turkish</option>
+                        <option value="Arabic">Arabic</option>
+                        <option value="Marathi">Marathi</option>
+                    </select>
+                </div>
+
+                <div class="selected-text" id="selectedText">
+                    Select characters to see them here
+                </div>
+
+                <div class="translation-output" id="translationOutput">
+                    Translation will appear here
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const poemText = `琴清流楚激弦商秦曲發聲悲摧藏音和詠思惟空堂心憂增慕懷慘傷仁
+芳廊東步階西遊王姿淑窈窕伯邵南周風興自后妃荒經離所懷歎嗟智
+蘭休桃林陰翳桑懷歸思廣河女衛鄭楚樊厲節中闈淫遐曠路傷中情懷
+凋翔飛燕巢雙鳩土迤逶路遐志詠歌長嘆不能奮飛妄清幃房君無家德
+茂流泉清水激揚眷頎其人碩興齊商雙發歌我袞衣想華飾容朗鏡明聖
+熙長君思悲好仇舊蕤葳桀翠榮曜流華觀冶容為誰感英曜珠光紛葩虞
+陽愁嘆發容摧傷鄉悲情我感傷情徵宮羽同聲相追所多思感誰為榮唐
+春方殊離仁君榮身苦惟艱生患多殷憂纏情將如何欽蒼穹誓終篤志貞
+牆禽心濱均深身加懷憂是嬰藻文繁虎龍寧自感思岑形熒城榮明庭妙
+面伯改漢物日我兼思何漫漫榮曜華雕旌孜孜傷情幽未猶傾苟難闈顯
+殊在者之品潤乎愁苦艱是丁麗壯觀飾容側君在時岩在炎在不受亂華
+意誠惑步育浸集悴我生何冤充顏曜繡衣夢想勞形峻慎盛戒義消作重
+感故暱飄施愆殃少章時桑詩端無終始詩仁顏貞寒嵯深興後姬源人榮
+故遺親飄生思愆精徽盛醫風比平始璇情賢喪物歲峨慮漸孽班禍讒章
+新舊聞離天罪辜神恨昭盛興作蘇心璣明別改知識深微至嬖女因奸臣
+霜廢遠微地積何遐微業孟鹿麗氏詩圖顯行華終凋淵察大趙婕所佞賢
+水故離隔德怨因幽元傾宣鳴辭理興義怨士容始松重遠伐氏好恃兇惟
+齊君殊喬貴其備曠悼思傷懷日往感年衰念是舊愆涯禍用飛辭恣害聖
+傑子我木平根當遠嘆水感悲思憂遠勞情誰為獨居經在昭燕輦極我配
+志惟同誰均難苦離戚戚情哀慕歲殊嘆時賤女懷歡網防青實漢驕忠英
+清新衾陰勻尋辛鳳知我者誰世異浮寄傾鄙賤何如羅萌青生成盈貞皇
+純貞志一專所當麟沙流頹逝異浮沉華英翳曜潛陽林西昭景薄榆桑倫
+望微精感通明神龍馳若然倏逝惟時年殊白日西移光滋愚讒漫頑凶匹
+誰雲浮寄身輕飛昭虧不盈無倏必盛有衰無日不陂流蒙謙退休孝慈離
+思輝光飭桀殊文德離忠體一達心意志殊憤激何施電疑危遠家和雍飄
+想群離散妾孤遺懷儀容仰俯榮華麗飾身將無誰為逝容節敦貞淑思浮
+懷悲哀聲殊乖分聖貲何情憂感惟哀志節上通神祇推持所貞記自恭江
+所春傷應翔雁歸皇辭成者作體下遺葑菲採者無差生從是敬孝為基湘
+親剛柔有女為賤人房幽處己憫微身長路悲曠感生民梁山殊塞隔河津`;
+
+        const poemGrid = document.getElementById('poemGrid');
+        const selectedText = document.getElementById('selectedText');
+        const translationOutput = document.getElementById('translationOutput');
+        const languageSelect = document.getElementById('languageSelect');
+        const poemSection = document.querySelector('.poem-section');
+
+        // Language Mapping
+        const langMap = {
+            'English': 'en',
+            'Mandarin Chinese': 'zh-CN',
+            'Hindi': 'hi',
+            'Spanish': 'es',
+            'Standard Arabic': 'ar',
+            'French': 'fr',
+            'Bengali': 'bn',
+            'Portuguese': 'pt',
+            'Russian': 'ru',
+            'Indonesian': 'id'
+        };
+
+        let selectedIndices = [];
+        let isDragging = false;
+        let characters = [];
+        let selectionMode = null;
+        let dragStartIndex = null;
+        let selectionDirection = null;
+
+        // Color mapping: 0=black, 1=blue, 2=red, 3=yellow, 4=teal, 5=maroon, 6=purple
+        const colorMap = [
+            2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+            2, 0, 0, 0, 0, 0, 0, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 0, 0, 0, 0, 0, 0, 2,
+            2, 0, 0, 0, 0, 0, 0, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 0, 0, 0, 0, 0, 0, 2,
+            2, 0, 0, 0, 0, 0, 0, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 0, 0, 0, 0, 0, 0, 2,
+            2, 0, 0, 0, 0, 0, 0, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 0, 0, 0, 0, 0, 0, 2,
+            2, 0, 0, 0, 0, 0, 0, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 0, 0, 0, 0, 0, 0, 2,
+            2, 0, 0, 0, 0, 0, 0, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 0, 0, 0, 0, 0, 0, 2,
+            2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+            2, 1, 1, 1, 1, 1, 1, 2, 3, 3, 3, 3, 6, 6, 6, 6, 6, 3, 3, 3, 3, 2, 1, 1, 1, 1, 1, 1, 2,
+            2, 1, 1, 1, 1, 1, 1, 2, 3, 3, 3, 3, 6, 6, 6, 6, 6, 3, 3, 3, 3, 2, 1, 1, 1, 1, 1, 1, 2,
+            2, 1, 1, 1, 1, 1, 1, 2, 3, 3, 3, 3, 6, 6, 6, 6, 6, 3, 3, 3, 3, 2, 1, 1, 1, 1, 1, 1, 2,
+            2, 1, 1, 1, 1, 1, 1, 2, 3, 3, 3, 3, 6, 6, 6, 6, 6, 3, 3, 3, 3, 2, 1, 1, 1, 1, 1, 1, 2,
+            2, 1, 1, 1, 1, 1, 1, 2, 6, 6, 6, 6, 3, 3, 3, 3, 3, 6, 6, 6, 6, 2, 1, 1, 1, 1, 1, 1, 2,
+            2, 1, 1, 1, 1, 1, 1, 2, 6, 6, 6, 6, 3, 4, 4, 4, 3, 6, 6, 6, 6, 2, 1, 1, 1, 1, 1, 1, 2,
+            2, 1, 1, 1, 1, 1, 1, 2, 6, 6, 6, 6, 3, 4, 5, 4, 3, 6, 6, 6, 6, 2, 1, 1, 1, 1, 1, 1, 2,
+            2, 1, 1, 1, 1, 1, 1, 2, 6, 6, 6, 6, 3, 4, 4, 4, 3, 6, 6, 6, 6, 2, 1, 1, 1, 1, 1, 1, 2,
+            2, 1, 1, 1, 1, 1, 1, 2, 6, 6, 6, 6, 3, 3, 3, 3, 3, 6, 6, 6, 6, 2, 1, 1, 1, 1, 1, 1, 2,
+            2, 1, 1, 1, 1, 1, 1, 2, 3, 3, 3, 3, 6, 6, 6, 6, 6, 3, 3, 3, 3, 2, 1, 1, 1, 1, 1, 1, 2,
+            2, 1, 1, 1, 1, 1, 1, 2, 3, 3, 3, 3, 6, 6, 6, 6, 6, 3, 3, 3, 3, 2, 1, 1, 1, 1, 1, 1, 2,
+            2, 1, 1, 1, 1, 1, 1, 2, 3, 3, 3, 3, 6, 6, 6, 6, 6, 3, 3, 3, 3, 2, 1, 1, 1, 1, 1, 1, 2,
+            2, 1, 1, 1, 1, 1, 1, 2, 3, 3, 3, 3, 6, 6, 6, 6, 6, 3, 3, 3, 3, 2, 1, 1, 1, 1, 1, 1, 2,
+            2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+            2, 0, 0, 0, 0, 0, 0, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 0, 0, 0, 0, 0, 0, 2,
+            2, 0, 0, 0, 0, 0, 0, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 0, 0, 0, 0, 0, 0, 2,
+            2, 0, 0, 0, 0, 0, 0, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 0, 0, 0, 0, 0, 0, 2,
+            2, 0, 0, 0, 0, 0, 0, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 0, 0, 0, 0, 0, 0, 2,
+            2, 0, 0, 0, 0, 0, 0, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 0, 0, 0, 0, 0, 0, 2,
+            2, 0, 0, 0, 0, 0, 0, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 0, 0, 0, 0, 0, 0, 2,
+            2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2
+        ];
+
+        // -------------------------------------------------------------
+        // PYODIDE WORKER SETUP
+        // We embed the worker logic as a string to keep the file static and single.
+        // -------------------------------------------------------------
+        const workerCode = `
+            importScripts("https://cdn.jsdelivr.net/pyodide/v0.25.0/full/pyodide.js");
+
+            let pyodide = null;
+
+            async function load() {
+                try {
+                    self.postMessage({ status: 'progress', message: 'Loading...' });
+                    pyodide = await loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.25.0/full/" });
+                    // Setup python translator with async support
+                    await pyodide.runPythonAsync(\`
+import asyncio
+import json
+import urllib.parse
+from pyodide.http import pyfetch
+
+async def translate_text(text, dest_lang):
+    # Use the 'gtx' client endpoint which is commonly used for free translation
+    base_url = "https://translate.googleapis.com/translate_a/single"
+    params = {
+        "client": "gtx",
+        "sl": "auto",
+        "tl": dest_lang,
+        "dt": "t",
+        "q": text
+    }
+
+    try:
+        query_string = urllib.parse.urlencode(params)
+        url = f"{base_url}?{query_string}"
+        
+        response = await pyfetch(url)
+        if response.status != 200:
+            return f"Error: HTTP {response.status}"
+            
+        data = await response.json()
+        # Response structure: [[[trans, orig, ...], [trans, orig, ...]], ...]
+        if isinstance(data, list) and len(data) > 0 and isinstance(data[0], list):
+            translated_text = ""
+            for item in data[0]:
+                if isinstance(item, list) and len(item) > 0 and item[0]:
+                    translated_text += item[0]
+            return translated_text
+            
+        return "Error: Unexpected response format"
+    except Exception as e:
+        return f"Error: {str(e)}"
+                    \`);
+                    
+                    self.postMessage({ status: 'ready' });
+                } catch(e) {
+                    self.postMessage({ status: 'error', error: e.toString() });
+                }
+            }
+            
+            load();
+
+            self.onmessage = async (event) => {
+                const { text, dest } = event.data;
+                if (!pyodide) {
+                    self.postMessage({ status: 'error', error: 'Pyodide not loaded yet' });
+                    return;
+                }
+                
+                try {
+                    const translate_func = pyodide.globals.get('translate_text');
+                    const result = await translate_func(text, dest);
+                    self.postMessage({ status: 'success', translation: result });
+                } catch (e) {
+                    // Try to capture exact python error info
+                    self.postMessage({ status: 'error', error: e.toString() });
+                }
+            };
+        `;
+
+        const blob = new Blob([workerCode], { type: "application/javascript" });
+        const worker = new Worker(URL.createObjectURL(blob));
+        worker.onerror = (e) => {
+            console.error("Worker error:", e);
+            document.getElementById('translationOutput').innerHTML = `<span class="error" style="color: #ffcccc">System Error: ${e.message} (Check console for details)</span>`;
+        };
+        let isWorkerReady = false;
+
+        worker.onmessage = (e) => {
+            const data = e.data;
+            if (data.status === 'progress') {
+                translationOutput.innerHTML = `<span class="loading">${data.message}</span>`;
+            } else if (data.status === 'ready') {
+                isWorkerReady = true;
+                translationOutput.innerHTML = '<i>System Ready. Select characters to translate.</i>';
+            } else if (data.status === 'success') {
+                translationOutput.textContent = data.translation;
+            } else if (data.status === 'error') {
+                console.error("Worker error:", data.error);
+                let displayError = `Error: ${data.error}`;
+
+                // Friendly error for CORS/Network issues
+                if (data.error.includes("NetworkError") || data.error.includes("Failed to fetch") || data.error.includes("ConnectError")) {
+                    displayError += '<br><br><small>Note: This client-side translation relies on direct Google Translate access, which may be blocked by some browsers due to CORS policies. We recommend disabling "Block Third Party Cookies" or using a browser extension to allow CORS for testing.</small>';
+                }
+                translationOutput.innerHTML = displayError;
+            }
+        };
+
+        // Initialize poem grid
+        function initPoemGrid() {
+            const chars = poemText.split('').filter(c => c.trim() !== '');
+            characters = chars;
+
+            chars.forEach((char, index) => {
+                const charDiv = document.createElement('div');
+                charDiv.className = 'char';
+
+                // Apply color based on colorMap
+
+                const colorCode = colorMap[index];
+                const colorClassMap = {
+                    0: 'color-black',
+                    1: 'color-blue',
+                    2: 'color-red',
+                    3: 'color-yellow',
+                    4: 'color-teal',
+                    5: 'color-maroon',
+                    6: 'color-purple'
+                };
+                charDiv.classList.add(colorClassMap[colorCode] || 'color-black');
+
+                charDiv.textContent = char;
+                charDiv.dataset.index = index;
+
+                charDiv.addEventListener('mousedown', handleMouseDown);
+                charDiv.addEventListener('mouseenter', handleMouseEnter);
+                charDiv.addEventListener('mouseup', handleMouseUp);
+
+                poemGrid.appendChild(charDiv);
+            });
+
+            // Initial loading state
+            translationOutput.innerHTML = '<span class="loading">Initializing Python WASM environment... (this may take a moment)</span>';
+        }
+
+        function getRowCol(index) {
+            const row = Math.floor(index / 29);
+            const col = index % 29;
+            return { row, col };
+        }
+
+        function getDirection(startIndex, endIndex) {
+            const start = getRowCol(startIndex);
+            const end = getRowCol(endIndex);
+            const rowDiff = end.row - start.row;
+            const colDiff = end.col - start.col;
+
+            if (rowDiff === 0 && colDiff === 0) return null;
+            if (rowDiff === 0) return 'horizontal';
+            if (colDiff === 0) return 'vertical';
+            if (Math.abs(rowDiff) === Math.abs(colDiff)) {
+                return rowDiff * colDiff > 0 ? 'diagonal-down' : 'diagonal-up';
+            }
+            return 'invalid';
+        }
+
+        function isValidSelection(startIndex, currentIndex, direction) {
+            if (startIndex === currentIndex) return true;
+
+            const newDirection = getDirection(startIndex, currentIndex);
+            if (newDirection === 'invalid') return false;
+            if (direction && direction !== newDirection) return false;
+
+            return true;
+        }
+
+        function getIndicesBetween(startIndex, endIndex) {
+            const start = getRowCol(startIndex);
+            const end = getRowCol(endIndex);
+            const indices = [];
+
+            const rowDiff = end.row - start.row;
+            const colDiff = end.col - start.col;
+            const steps = Math.max(Math.abs(rowDiff), Math.abs(colDiff));
+
+            const rowStep = rowDiff === 0 ? 0 : rowDiff / Math.abs(rowDiff);
+            const colStep = colDiff === 0 ? 0 : colDiff / Math.abs(colDiff);
+
+            for (let i = 0; i <= steps; i++) {
+                const row = start.row + (rowStep * i);
+                const col = start.col + (colStep * i);
+                const index = row * 29 + col;
+                indices.push(index);
+            }
+
+            return indices;
+        }
+
+        function handleMouseDown(e) {
+            isDragging = true;
+            dragStartIndex = parseInt(e.target.dataset.index);
+            selectionDirection = null;
+
+            // Determine if we're selecting or deselecting
+            if (selectedIndices.includes(dragStartIndex)) {
+                selectionMode = 'deselect';
+                toggleCharacter(dragStartIndex, false);
+            } else {
+                selectionMode = 'select';
+                toggleCharacter(dragStartIndex, true);
+            }
+        }
+
+        function handleMouseEnter(e) {
+            if (!isDragging || dragStartIndex === null) return;
+
+            const currentIndex = parseInt(e.target.dataset.index);
+
+            // Check if this forms a valid directional selection
+            if (!selectionDirection) {
+                selectionDirection = getDirection(dragStartIndex, currentIndex);
+            }
+
+            if (!isValidSelection(dragStartIndex, currentIndex, selectionDirection)) {
+                return; // Invalid selection, ignore
+            }
+
+            // Get all indices between start and current
+            const pathIndices = getIndicesBetween(dragStartIndex, currentIndex);
+
+            if (selectionMode === 'select') {
+                // Add all indices in the path
+                pathIndices.forEach(index => {
+                    if (!selectedIndices.includes(index)) {
+                        toggleCharacter(index, true);
+                    }
+                });
+            } else {
+                // Remove all indices in the path
+                pathIndices.forEach(index => {
+                    if (selectedIndices.includes(index)) {
+                        toggleCharacter(index, false);
+                    }
+                });
+            }
+        }
+
+        function handleMouseUp() {
+            isDragging = false;
+            dragStartIndex = null;
+            selectionDirection = null;
+            selectionMode = null;
+        }
+
+        function toggleCharacter(index, shouldSelect) {
+            const charElement = document.querySelector(`[data-index="${index}"]`);
+
+            if (shouldSelect) {
+                if (!selectedIndices.includes(index)) {
+                    selectedIndices.push(index);
+                    charElement.classList.add('selected');
+                }
+            } else {
+                const idx = selectedIndices.indexOf(index);
+                if (idx > -1) {
+                    selectedIndices.splice(idx, 1);
+                    charElement.classList.remove('selected');
+                }
+            }
+
+            updateSelectedText();
+        }
+
+        let translationTimeout = null;
+
+        function updateSelectedText() {
+            if (selectedIndices.length === 0) {
+                selectedText.textContent = 'Select characters to see them here...';
+                if (isWorkerReady) {
+                    translationOutput.textContent = 'Translation will appear here...';
+                }
+                return;
+            }
+
+            // Sort indices to maintain order
+            selectedIndices.sort((a, b) => a - b);
+            const selectedChars = selectedIndices.map(i => characters[i]).join('');
+            selectedText.textContent = selectedChars;
+
+            // Clear any pending translation
+            if (translationTimeout) {
+                clearTimeout(translationTimeout);
+            }
+
+            // Debounce translation - wait 500ms after user stops selecting
+            translationTimeout = setTimeout(() => {
+                translateText(selectedChars);
+            }, 500);
+        }
+
+        function translateText(text) {
+            if (!isWorkerReady) {
+                translationOutput.innerHTML = '<span class="loading">Waiting for translation system to initialize...</span>';
+                return;
+            }
+
+            const targetLanguageName = languageSelect.value;
+            const targetLanguageCode = langMap[targetLanguageName] || 'en';
+
+            translationOutput.innerHTML = '<span class="loading">Translating...</span>';
+
+            // Send to worker
+            worker.postMessage({
+                text: text,
+                dest: targetLanguageCode
+            });
+        }
+
+        function resetSelection() {
+            selectedIndices = [];
+            document.querySelectorAll('.char.selected').forEach(char => {
+                char.classList.remove('selected');
+            });
+            selectedText.textContent = 'Select characters to see them here...';
+            if (isWorkerReady) {
+                translationOutput.textContent = 'Translation will appear here...';
+            }
+            if (translationTimeout) {
+                clearTimeout(translationTimeout);
+            }
+        }
+
+        // Reset selection when clicking on translation boxes or outside poem area
+        selectedText.addEventListener('click', resetSelection);
+        translationOutput.addEventListener('click', resetSelection);
+
+        document.addEventListener('click', (e) => {
+            // Check if click is outside the poem section
+            if (!poemSection.contains(e.target) && selectedIndices.length > 0) {
+                resetSelection();
+            }
+        });
+
+        languageSelect.addEventListener('change', () => {
+            if (selectedIndices.length > 0) {
+                const selectedChars = selectedIndices.map(i => characters[i]).join('');
+                // Clear any pending translation
+                if (translationTimeout) {
+                    clearTimeout(translationTimeout);
+                }
+                translateText(selectedChars);
+            }
+        });
+
+        // Prevent text selection during dragging
+        document.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+
+        // Initialize
+        initPoemGrid();
+    </script>
+</body>
+
+</html>
