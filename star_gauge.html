@@ -456,7 +456,7 @@ async def translate_text(text, dest_lang):
                 translationOutput.innerHTML = `<span class="loading">${data.message}</span>`;
             } else if (data.status === 'ready') {
                 isWorkerReady = true;
-                translationOutput.innerHTML = '<i>System Ready. Select characters to translate.</i>';
+                translationOutput.innerHTML = '<i>Select characters</i>';
             } else if (data.status === 'success') {
                 translationOutput.textContent = data.translation;
             } else if (data.status === 'error') {
@@ -640,9 +640,9 @@ async def translate_text(text, dest_lang):
 
         function updateSelectedText() {
             if (selectedIndices.length === 0) {
-                selectedText.textContent = 'Select characters to see them here...';
+                selectedText.textContent = 'Select characters';
                 if (isWorkerReady) {
-                    translationOutput.textContent = 'Translation will appear here...';
+                    translationOutput.textContent = 'Translation will appear';
                 }
                 return;
             }
